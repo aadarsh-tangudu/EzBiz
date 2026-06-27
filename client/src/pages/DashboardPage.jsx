@@ -54,6 +54,8 @@ export default function Dashboard({
   const [timeWindow, setTimeWindow] = useState("all")
   const [kpiSelectorOpen, setKpiSelectorOpen] = useState(false)
   const [duesTab, setDuesTab] = useState("incoming")
+  const [trendType, setTrendType] = useState("sales")
+  const [hoveredPoint, setHoveredPoint] = useState(null)
 
   // Default KPI selection: all 6 metrics
   const allKpis = [
@@ -112,6 +114,65 @@ export default function Dashboard({
   }, [sales, purchases, productionRuns, expenses, timeWindow])
 
   const { filteredSales, filteredPurchases, filteredRuns, filteredExpenses } = getFilteredData
+
+  const trendData = useMemo(() => {
+    let items = []
+    if (trendType === "sales") {
+      items = filteredSales.map((s) => ({ date: s.date, value: s.totalAmount }))
+    } else if (trendType === "purchases") {
+      items = filteredPurchases.map((p) => ({ date: p.date, value: p.totalCost }))
+    } else if (trendType === "expenses") {
+      items = filteredExpenses.map((e) => ({ date: e.date, value: e.amount }))
+    } else if (trendType === "production") {
+      items = filteredRuns.map((r) => {
+        const qty = (r.outputs || []).reduce((sum, o) => sum + (o.actualQty || 0), 0)
+        return { date: r.date, value: qty }
+      })
+    }
+
+    const sorted = [...items].sort((a, b) => new Date(a.date) - new Date(b.date))
+    const aggregated = {}
+    sorted.forEach((item) => {
+      if (!item.date) return
+      const day = new Date(item.date).toISOString().split("T")[0]
+      aggregated[day] = (aggregated[day] || 0) + item.value
+    })
+
+    const result = Object.entries(aggregated).map(([date, value]) => ({ date, value }))
+    if (result.length === 0) {
+      return [
+        { date: "No data", value: 0 }
+      ]
+    }
+    return result.length > 15 ? result.slice(-15) : result
+  }, [filteredSales, filteredPurchases, filteredExpenses, filteredRuns, trendType])
+
+  const svgPathData = useMemo(() => {
+    if (!trendData || trendData.length === 0) {
+      return { linePath: "", areaPath: "", points: [] }
+    }
+    const maxValue = Math.max(...trendData.map((d) => d.value), 1)
+    const pointsCount = trendData.length
+
+    const coords = trendData.map((d, index) => {
+      const x = pointsCount > 1 ? 20 + (index / (pointsCount - 1)) * 260 : 150
+      const y = 130 - (d.value / maxValue) * 110
+      return { x, y, value: d.value, date: d.date }
+    })
+
+    const linePath = coords.reduce((acc, p, idx) => {
+      if (coords.length === 1) {
+        return `M 20 ${p.y} L 280 ${p.y}` // Flat line for single data point
+      }
+      return acc + (idx === 0 ? `M ${p.x} ${p.y}` : ` L ${p.x} ${p.y}`)
+    }, "")
+
+    const firstX = coords.length === 1 ? 20 : (coords[0]?.x || 20)
+    const lastX = coords.length === 1 ? 280 : (coords[coords.length - 1]?.x || 280)
+    const areaPath = coords.length > 0 ? `${linePath} L ${lastX} 130 L ${firstX} 130 Z` : ""
+
+    return { linePath, areaPath, points: coords }
+  }, [trendData])
 
   // KPI calculations based on filtered records
   const metrics = useMemo(() => {
@@ -436,30 +497,79 @@ export default function Dashboard({
       <SimpleGrid columns={{ base: 1, lg: 2 }} gap="6">
         {/* SALES TREND CHART */}
         <Card.Root h="full">
-          <Card.Header>
-            <Heading size="sm">Sales Trend</Heading>
-            <Text fontSize="2xs" color="fg.muted">Revenue over time (interactive)</Text>
+          <Card.Header pb="2">
+            <Flex justify="space-between" align="stretch" direction={{ base: "column", sm: "row" }} gap="2">
+              <Box>
+                <Heading size="sm">
+                  {trendType === "sales" ? "Sales Trend" : trendType === "purchases" ? "Purchases Trend" : trendType === "expenses" ? "Expenses Trend" : "Production Output Trend"}
+                </Heading>
+                <Text fontSize="2xs" color="fg.muted">Interactive trends over selected time window</Text>
+              </Box>
+              <HStack gap="1" alignSelf={{ base: "flex-start", sm: "center" }}>
+                <Button size="2xs" variant={trendType === "sales" ? "solid" : "outline"} colorPalette="purple" onClick={() => { setTrendType("sales"); setHoveredPoint(null); }}>Sales</Button>
+                <Button size="2xs" variant={trendType === "purchases" ? "solid" : "outline"} colorPalette="purple" onClick={() => { setTrendType("purchases"); setHoveredPoint(null); }}>Purchases</Button>
+                <Button size="2xs" variant={trendType === "expenses" ? "solid" : "outline"} colorPalette="purple" onClick={() => { setTrendType("expenses"); setHoveredPoint(null); }}>Expenses</Button>
+                <Button size="2xs" variant={trendType === "production" ? "solid" : "outline"} colorPalette="purple" onClick={() => { setTrendType("production"); setHoveredPoint(null); }}>Production</Button>
+              </HStack>
+            </Flex>
           </Card.Header>
           <Card.Body display="flex" flexDirection="column" justifyContent="center">
+            {/* Hover Tooltip Value */}
+            <Box minH="5" mb="2" textAlign="center">
+              {hoveredPoint ? (
+                <Text fontSize="xs" fontWeight="bold" color="purple.fg">
+                  {hoveredPoint.date === "No data" ? "No entries recorded" : new Date(hoveredPoint.date).toLocaleDateString(undefined, { dateStyle: "medium" })}:{" "}
+                  <Text as="span" color="fg.default">
+                    {trendType === "production" ? `${hoveredPoint.value.toLocaleString()} kg` : `₹${hoveredPoint.value.toLocaleString()}`}
+                  </Text>
+                </Text>
+              ) : (
+                <Text fontSize="2xs" color="fg.muted">Hover over chart points to view details</Text>
+              )}
+            </Box>
+
             <Flex justify="center" align="center" h="48" position="relative" borderLeftWidth="2px" borderBottomWidth="2px" borderColor="border.muted">
               {/* Responsive SVG Chart */}
               <svg width="100%" height="100%" viewBox="0 0 300 150">
-                <line x1="0" y1="50" x2="300" y2="50" stroke="var(--chakra-colors-border-subtle)" strokeDasharray="3 3" />
-                <line x1="0" y1="100" x2="300" y2="100" stroke="var(--chakra-colors-border-subtle)" strokeDasharray="3 3" />
+                <line x1="0" y1="20" x2="300" y2="20" stroke="var(--chakra-colors-border-subtle)" strokeDasharray="3 3" />
+                <line x1="0" y1="75" x2="300" y2="75" stroke="var(--chakra-colors-border-subtle)" strokeDasharray="3 3" />
+                <line x1="0" y1="130" x2="300" y2="130" stroke="var(--chakra-colors-border-subtle)" strokeDasharray="3 3" />
 
                 {/* Area under line */}
-                <path
-                  d="M0 150 L30 110 L80 120 L130 70 L180 100 L230 40 L280 60 L300 30 L300 150 Z"
-                  fill="var(--chakra-colors-purple-subtle)"
-                  opacity="0.2"
-                />
+                {svgPathData.areaPath && (
+                  <path
+                    d={svgPathData.areaPath}
+                    fill="var(--chakra-colors-purple-subtle)"
+                    opacity="0.2"
+                  />
+                )}
+
                 {/* Trend line */}
-                <path
-                  d="M0 150 Q 30 110, 80 120 T 130 70 T 180 100 T 230 40 T 280 60 T 300 30"
-                  fill="none"
-                  stroke="var(--chakra-colors-purple-500)"
-                  strokeWidth="3"
-                />
+                {svgPathData.linePath && (
+                  <path
+                    d={svgPathData.linePath}
+                    fill="none"
+                    stroke="var(--chakra-colors-purple-500)"
+                    strokeWidth="3"
+                  />
+                )}
+
+                {/* Interactive Points */}
+                {svgPathData.points.map((p, idx) => (
+                  <circle
+                    key={idx}
+                    cx={p.x}
+                    cy={p.y}
+                    r={hoveredPoint?.date === p.date ? "6" : "4"}
+                    fill="var(--chakra-colors-purple-500)"
+                    stroke="white"
+                    strokeWidth="1.5"
+                    cursor="pointer"
+                    onMouseEnter={() => setHoveredPoint(p)}
+                    onMouseLeave={() => setHoveredPoint(null)}
+                    style={{ transition: "all 0.15s ease" }}
+                  />
+                ))}
               </svg>
             </Flex>
           </Card.Body>
