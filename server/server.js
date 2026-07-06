@@ -29,8 +29,17 @@ app.get("/", (req, res) => {
 
 // Database connection & listener
 mongoose.connect(MONGO_URI)
-  .then(() => {
+  .then(async () => {
     console.log("Connected to MongoDB successfully.");
+    
+    // Drop old non-sparse email index if it exists to allow sparse index recreation
+    try {
+      await mongoose.connection.db.collection("users").dropIndex("email_1");
+      console.log("Old email_1 index dropped successfully.");
+    } catch (indexErr) {
+      console.log("Skipped dropping email_1 index (already sparse or does not exist):", indexErr.message);
+    }
+
     app.listen(PORT, () => {
       console.log(`Server is listening on port ${PORT}...`);
     });

@@ -27,6 +27,19 @@ export const authApi = {
     return await res.json();
   },
 
+  googleLogin: async ({ credential }) => {
+    const res = await fetch("/api/auth/google", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ credential }),
+    });
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.error || "Google sign-in failed");
+    }
+    return await res.json();
+  },
+
   getMe: async () => {
     const res = await authFetch("/api/auth/me");
     if (!res.ok) throw new Error("Failed to verify user profile session");

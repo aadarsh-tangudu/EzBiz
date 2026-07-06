@@ -1,5 +1,15 @@
-import React from "react"
-import { Box, VStack, HStack, Text, Heading, Button, Badge, IconButton, Flex } from "@chakra-ui/react"
+import React from "react";
+import {
+  Box,
+  VStack,
+  HStack,
+  Text,
+  Heading,
+  Button,
+  Badge,
+  IconButton,
+  Flex,
+} from "@chakra-ui/react";
 import {
   LayoutDashboard,
   TrendingUp,
@@ -14,10 +24,10 @@ import {
   Warehouse,
   LogOut,
   X,
-} from "lucide-react"
-import { Tooltip } from "../ui/tooltip"
-import { toaster } from "../ui/toaster"
-import { useStore } from "../../store/useStore"
+} from "lucide-react";
+import { Tooltip } from "../ui/tooltip";
+import { toaster } from "../ui/toaster";
+import { useStore } from "../../store/useStore";
 
 export default function Sidebar({
   currentView,
@@ -28,30 +38,42 @@ export default function Sidebar({
   isMobileView,
   onClose,
 }) {
-  const { user, logout } = useStore()
+  const { user, logout } = useStore();
 
   const handleLogout = () => {
-    logout()
+    logout();
     toaster.create({
       title: "Logged Out",
       description: "Successfully signed out of EzBiz.",
       type: "success",
-    })
-  }
+    });
+  };
 
   const menuItems = [
     { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
     { id: "sales", label: "Sales", icon: TrendingUp },
     { id: "purchases", label: "Purchases", icon: ShoppingCart },
-    { id: "inventory", label: "Inventory", icon: Package, badge: alertsCount?.lowStock > 0 ? alertsCount.lowStock : null },
+    {
+      id: "inventory",
+      label: "Inventory",
+      icon: Package,
+      badge: alertsCount?.lowStock > 0 ? alertsCount.lowStock : null,
+    },
     { id: "production", label: "Production", icon: Cpu },
-    { id: "workers", label: "Workers", icon: Users, badge: alertsCount?.unpaidWorkers > 0 ? "Alert" : null },
+    {
+      id: "workers",
+      label: "Workers",
+      icon: Users,
+      badge: alertsCount?.unpaidWorkers > 0 ? "Alert" : null,
+    },
     { id: "expenses", label: "Expenses", icon: CreditCard },
-  ]
+  ];
 
   return (
     <Box
-      w={isMobileView ? "full" : { base: "full", md: isCollapsed ? "20" : "64" }}
+      w={
+        isMobileView ? "full" : { base: "full", md: isCollapsed ? "20" : "64" }
+      }
       display={isMobileView ? "flex" : { base: "none", md: "flex" }}
       transition="width 0.2s ease"
       bg="bg.muted"
@@ -81,14 +103,31 @@ export default function Sidebar({
       ) : (
         <HStack justify="space-between" align="center" mb="8" width="full">
           <HStack gap="3" align="center">
-            <Box bg="purple.600" color="white" p="2" rounded="lg" shadow="md" flexShrink={0}>
+            <Box
+              bg="purple.600"
+              color="white"
+              p="2"
+              rounded="lg"
+              shadow="md"
+              flexShrink={0}
+            >
               <Warehouse size={22} />
             </Box>
             <VStack align="flex-start" gap="0" overflow="hidden">
-              <Heading size="md" fontWeight="black" letterSpacing="tight" truncate>
+              <Heading
+                size="md"
+                fontWeight="black"
+                letterSpacing="tight"
+                truncate
+              >
                 EzBiz
               </Heading>
-              <Text fontSize="2xs" color="fg.muted" fontWeight="semibold" truncate>
+              <Text
+                fontSize="2xs"
+                color="fg.muted"
+                fontWeight="semibold"
+                truncate
+              >
                 PRODUCTION SYSTEM
               </Text>
             </VStack>
@@ -143,7 +182,12 @@ export default function Sidebar({
             mb="6"
             flexShrink={0}
           >
-            <Text fontSize="2xs" color="fg.muted" fontWeight="bold" textTransform="uppercase">
+            <Text
+              fontSize="2xs"
+              color="fg.muted"
+              fontWeight="bold"
+              textTransform="uppercase"
+            >
               Active Factory
             </Text>
             <HStack justify="space-between" mt="1">
@@ -172,8 +216,8 @@ export default function Sidebar({
         {/* Navigation Items */}
         <VStack align="stretch" gap="1.5" width="full">
           {menuItems.map((item) => {
-            const Icon = item.icon
-            const isActive = currentView === item.id
+            const Icon = item.icon;
+            const isActive = currentView === item.id;
 
             const btn = (
               <Button
@@ -218,7 +262,7 @@ export default function Sidebar({
                   />
                 )}
               </Button>
-            )
+            );
 
             return isCollapsed ? (
               <Tooltip key={item.id} content={item.label} placement="right">
@@ -226,19 +270,13 @@ export default function Sidebar({
               </Tooltip>
             ) : (
               btn
-            )
+            );
           })}
         </VStack>
       </VStack>
 
-
       {/* Footer Profile Segment */}
-      <Box
-        pt="4"
-        borderTopWidth="1px"
-        borderColor="border.subtle"
-        mt="auto"
-      >
+      <Box pt="4" borderTopWidth="1px" borderColor="border.subtle" mt="auto">
         {isCollapsed ? (
           <VStack gap="3" align="center" width="full">
             <Box
@@ -288,10 +326,7 @@ export default function Sidebar({
               </Box>
               <VStack align="flex-start" gap="0" overflow="hidden" flex="1">
                 <Text fontSize="xs" fontWeight="bold" truncate>
-                  {user?.username || "Aadarsh"} (Operator)
-                </Text>
-                <Text fontSize="2xs" color="fg.muted" truncate>
-                  {(user?.username || "aadarsh").toLowerCase()}@ezbiz.com
+                  {user?.username || "Aadarsh"}
                 </Text>
               </VStack>
             </HStack>
@@ -308,5 +343,5 @@ export default function Sidebar({
         )}
       </Box>
     </Box>
-  )
+  );
 }

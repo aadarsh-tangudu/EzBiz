@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react"
 import { Box, Flex } from "@chakra-ui/react"
 import { Routes, Route, useLocation, useNavigate } from "react-router-dom"
+import { AnimatePresence, motion } from "framer-motion"
 import Sidebar from "./components/layout/Sidebar"
 import Navbar from "./components/layout/Navbar"
 import Dashboard from "./pages/DashboardPage"
@@ -14,6 +15,18 @@ import LoginPage from "./pages/LoginPage"
 import { Toaster, toaster } from "./components/ui/toaster"
 import { DrawerRoot, DrawerContent } from "./components/ui/drawer"
 import { useAlertsCount, useStore } from "./store/useStore"
+
+const PageWrapper = ({ children }) => (
+  <motion.div
+    initial={{ opacity: 0, y: 15 }}
+    animate={{ opacity: 1, y: 0 }}
+    exit={{ opacity: 0, y: -15 }}
+    transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+    style={{ width: "100%", height: "100%" }}
+  >
+    {children}
+  </motion.div>
+);
 import {
   useInventoryQuery,
   useWorkersQuery,
@@ -157,37 +170,39 @@ export default function App() {
 
           {/* Sub-module viewport */}
           <Box p="6" flex="1" overflowY="auto">
-            <Routes>
-              <Route
-                path="/"
-                element={<Dashboard setView={setView} />}
-              />
-              <Route
-                path="/sales"
-                element={<SalesModule />}
-              />
-              <Route
-                path="/purchases"
-                element={<PurchasesModule />}
-              />
-              <Route
-                path="/inventory"
-                element={<InventoryModule />}
-              />
-              <Route
-                path="/production"
-                element={<ProductionModule />}
-              />
-              <Route
-                path="/workers"
-                element={<WorkersModule />}
-              />
-              <Route
-                path="/expenses"
-                element={<ExpensesModule />}
-              />
-              <Route path="*" element={<Box p="6">View not found.</Box>} />
-            </Routes>
+            <AnimatePresence mode="wait">
+              <Routes location={location} key={location.pathname}>
+                <Route
+                  path="/"
+                  element={<PageWrapper><Dashboard setView={setView} /></PageWrapper>}
+                />
+                <Route
+                  path="/sales"
+                  element={<PageWrapper><SalesModule /></PageWrapper>}
+                />
+                <Route
+                  path="/purchases"
+                  element={<PageWrapper><PurchasesModule /></PageWrapper>}
+                />
+                <Route
+                  path="/inventory"
+                  element={<PageWrapper><InventoryModule /></PageWrapper>}
+                />
+                <Route
+                  path="/production"
+                  element={<PageWrapper><ProductionModule /></PageWrapper>}
+                />
+                <Route
+                  path="/workers"
+                  element={<PageWrapper><WorkersModule /></PageWrapper>}
+                />
+                <Route
+                  path="/expenses"
+                  element={<PageWrapper><ExpensesModule /></PageWrapper>}
+                />
+                <Route path="*" element={<PageWrapper><Box p="6">View not found.</Box></PageWrapper>} />
+              </Routes>
+            </AnimatePresence>
           </Box>
         </Box>
 
